@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  movie-subgraph:
+    build:
+      context: .
+      dockerfile: movie-subgraph/Dockerfile
+    ports:
+      - "8081:8080"
+    environment:
+      - QUARKUS_HTTP_HOST=0.0.0.0
+      - QUARKUS_HTTP_PORT=8080
+    networks:
+      - federation-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/q/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  user-subgraph:
+    build:
+      context: .
+      dockerfile: user-subgraph/Dockerfile
+    ports:
+      - "8082:8080"
+    environment:
+      - QUARKUS_HTTP_HOST=0.0.0.0
+      - QUARKUS_HTTP_PORT=8080
+    networks:
+      - federation-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/q/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  review-subgraph:
+    build:
+      context: .
+      dockerfile: review-subgraph/Dockerfile
+    ports:
+      - "8083:8080"
+    environment:
+      - QUARKUS_HTTP_HOST=0.0.0.0
+      - QUARKUS_HTTP_PORT=8080
+    networks:
+      - federation-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/q/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  apollo-router:
+    image: ghcr.io/apollographql/router:v2.12.0
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./router/router.yaml:/app/router.yaml
+      - ./router/supergraph-docker.graphql:/app/supergraph.graphql
+    command: ["--config", "/app/router.yaml", "--supergraph", "/app/supergraph.graphql"]
+    depends_on:
+      movie-subgraph:
+        condition: service_healthy
+      user-subgraph:
+        condition: service_healthy
+      review-subgraph:
+        condition: service_healthy
+    networks:
+      - federation-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+networks:
+  federation-network:
+    driver: bridge

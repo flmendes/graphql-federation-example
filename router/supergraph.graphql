@@ -1,0 +1,106 @@
+schema
+  @link(url: "https://specs.apollo.dev/link/v1.0")
+  @link(url: "https://specs.apollo.dev/join/v0.4", for: EXECUTION)
+{
+  query: Query
+}
+
+directive @join__directive(graphs: [join__Graph!], name: String!, args: join__DirectiveArguments) repeatable on SCHEMA | OBJECT | INTERFACE | FIELD_DEFINITION
+
+directive @join__enumValue(graph: join__Graph!) repeatable on ENUM_VALUE
+
+directive @join__field(graph: join__Graph, requires: join__FieldSet, provides: join__FieldSet, type: String, external: Boolean, override: String, usedOverridden: Boolean, overrideLabel: String) repeatable on FIELD_DEFINITION | INPUT_FIELD_DEFINITION
+
+directive @join__graph(name: String!, url: String!) on ENUM_VALUE
+
+directive @join__implements(graph: join__Graph!, interface: String!) repeatable on OBJECT | INTERFACE
+
+directive @join__type(graph: join__Graph!, key: join__FieldSet, extension: Boolean! = false, resolvable: Boolean! = true, isInterfaceObject: Boolean! = false) repeatable on OBJECT | INTERFACE | UNION | ENUM | INPUT_OBJECT | SCALAR
+
+directive @join__unionMember(graph: join__Graph!, member: String!) repeatable on UNION
+
+directive @link(url: String, as: String, for: link__Purpose, import: [link__Import]) repeatable on SCHEMA
+
+"""Scalar for BigDecimal"""
+scalar BigDecimal
+  @join__type(graph: MOVIES)
+  @join__type(graph: REVIEWS)
+  @join__type(graph: USERS)
+
+"""Scalar for BigInteger"""
+scalar BigInteger
+  @join__type(graph: MOVIES)
+  @join__type(graph: REVIEWS)
+  @join__type(graph: USERS)
+
+scalar join__DirectiveArguments
+
+scalar join__FieldSet
+
+enum join__Graph {
+  MOVIES @join__graph(name: "movies", url: "http://localhost:8081/graphql")
+  REVIEWS @join__graph(name: "reviews", url: "http://localhost:8083/graphql")
+  USERS @join__graph(name: "users", url: "http://localhost:8082/graphql")
+}
+
+scalar link__Import
+
+enum link__Purpose {
+  """
+  `SECURITY` features provide metadata necessary to securely resolve fields.
+  """
+  SECURITY
+
+  """
+  `EXECUTION` features provide metadata necessary for operation execution.
+  """
+  EXECUTION
+}
+
+type Movie
+  @join__type(graph: MOVIES, key: "id")
+  @join__type(graph: REVIEWS, key: "id", extension: true)
+{
+  director: String @join__field(graph: MOVIES)
+  genre: String @join__field(graph: MOVIES)
+  id: ID
+  title: String @join__field(graph: MOVIES)
+  year: Int! @join__field(graph: MOVIES)
+  reviews: [Review] @join__field(graph: REVIEWS)
+}
+
+"""Query root"""
+type Query
+  @join__type(graph: MOVIES)
+  @join__type(graph: REVIEWS)
+  @join__type(graph: USERS)
+{
+  movie(id: String): Movie @join__field(graph: MOVIES)
+  movies: [Movie] @join__field(graph: MOVIES)
+  review(id: String): Review @join__field(graph: REVIEWS)
+  reviews: [Review] @join__field(graph: REVIEWS)
+  user(id: String): User @join__field(graph: USERS)
+  users: [User] @join__field(graph: USERS)
+}
+
+type Review
+  @join__type(graph: REVIEWS, key: "id")
+{
+  comment: String
+  id: BigInteger
+  movie: Movie
+  movieId: String
+  rating: Int!
+  user: User
+  userId: String
+}
+
+type User
+  @join__type(graph: REVIEWS, key: "id", extension: true)
+  @join__type(graph: USERS, key: "id")
+{
+  id: ID
+  reviews: [Review] @join__field(graph: REVIEWS)
+  email: String @join__field(graph: USERS)
+  username: String @join__field(graph: USERS)
+}
